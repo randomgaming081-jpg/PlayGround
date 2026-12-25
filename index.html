@@ -30,7 +30,7 @@
     #movePad{left:3%;bottom:0;width:40%;height:100%}.dpad{width:32%;height:38%;border-radius:16%}
     #leftBtn{left:0;top:31%}#rightBtn{right:0;top:31%}#jumpBtn{left:34%;top:0}#crouchBtn{left:34%;bottom:0}
     #actionPad{right:3%;bottom:8%;width:38%;height:76%}.action{width:29%;height:48%;font-size:clamp(11px,3vw,18px)}
-    #punchBtn{left:0;top:26%}#kickBtn{right:0;top:26%}#specialBtn{left:35.5%;top:0;background:rgba(220,48,126,.6)}
+    #punchBtn{left:0;top:26%}#kickBtn{right:0;top:26%}#specialBtn{left:35.5%;top:0;background:rgba(220,48,126,.6)}#special2Btn{left:35.5%;top:52%;background:rgba(255,129,73,.6)}#special3Btn{right:0;bottom:-2%;background:rgba(79,226,255,.6)}
     @media(max-width:900px),(pointer:coarse){#controls{display:none}#mobile{display:block}}
   </style>
 </head>
@@ -46,18 +46,18 @@
   <div id="controls">P1: A D MOVE · W JUMP · S CROUCH · J PUNCH · K KICK · U/Q/I SPECIALS</div>
   <div id="mobile">
     <div id="movePad"><div id="leftBtn" class="touch dpad">◀</div><div id="rightBtn" class="touch dpad">▶</div><div id="jumpBtn" class="touch dpad">▲</div><div id="crouchBtn" class="touch dpad">▼</div></div>
-    <div id="actionPad"><div id="punchBtn" class="touch action">PUNCH</div><div id="kickBtn" class="touch action">KICK</div><div id="specialBtn" class="touch action">SP1</div></div>
+    <div id="actionPad"><div id="punchBtn" class="touch action">PUNCH</div><div id="kickBtn" class="touch action">KICK</div><div id="specialBtn" class="touch action">SP1</div><div id="special2Btn" class="touch action">SP2</div><div id="special3Btn" class="touch action">SP3</div></div>
   </div>
 </div>
 <script>
 const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
-let W,H,ground,keys={},last=0,roundTextTimer=150,gameState='fight',round=1,timer=60,timerAcc=0;
+let W,H,ground,keys={},last=0,roundTextTimer=150,gameState='fight',round=1,timer=60,timerAcc=0,p1Wins=0,p2Wins=0,matchOver=false;
 function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);ground=H*.80}addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fighter(x,color,side){return{x,y:ground-110,vx:0,vy:0,w:70,h:110,side,facing:side===1?1:-1,health:100,meter:0,action:'idle',actionT:0,hurtT:0,hit:false,crouch:false,onGround:true,color,combo:0,comboT:0}}
 let p1=fighter(W*.25,'#ef3d81',1),p2=fighter(W*.75,'#25badd',-1);
 p1.w=78;p1.h=124;p2.w=78;p2.h=124;
-function reset(){p1.x=W*.25;p2.x=W*.75;p1.health=p2.health=100;p1.meter=p2.meter=0;p1.action=p2.action='idle';p1.hit=p2.hit=false;timer=60;gameState='fight';roundText('ROUND '+round)}
+function reset(){p1.x=W*.25;p2.x=W*.75;p1.health=p2.health=100;p1.meter=p2.meter=0;p1.action=p2.action='idle';p1.hit=p2.hit=false;timer=60;gameState='fight';projectiles=[];roundText(matchOver?'MATCH OVER':'ROUND '+round)}
 reset();
 function roundText(t){const el=document.getElementById('roundText');el.textContent=t;el.style.opacity=1;roundTextTimer=120}
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCode))e.preventDefault()});
@@ -87,7 +87,7 @@ function update(){if(gameState!=='fight'){for(let f of [p1,p2])if(f.actionT>0)f.
  let dx=p1.x-p2.x,dist=Math.abs(dx);p2.facing=dx>0?1:-1;if(p2.actionT<=0){if(dist>145)p2.vx=p2.facing*(Math.random()<.015?6:3);else if(dist<75)p2.vx=-p2.facing*2;else p2.vx*=.7;if(Math.random()<.012&&(dist<145)){const r=Math.random();if(r<.35)special(p2,1);else if(r<.62)action(p2,Math.random()<.5?'punch':'kick');else if(r<.82)special(p2,2);else special(p2,3)}}
  for(let f of [p1,p2]){
   if(f.actionT>0)f.actionT--;else{if(f.action==='hurt')f.action='idle';if(f.action.indexOf('special')===0)f.action='idle';if(f.action==='punch'||f.action==='kick'||f.action==='jump'||f.action==='dash')f.action=f.onGround?'idle':'jump'}
-  f.vy+=.82;f.x+=f.vx;f.y+=f.vy;f.vx*=.86;if(f.y>=ground-f.h){f.y=ground-f.h;f.vy=0;f.onGround=true}else f.onGround=false;
+  f.vy+=.82;f.x+=f.vx;f.y+=f.vy;f.vx*=.86;if(f.actionT<=0)f.hit=false;if(f.y>=ground-f.h){f.y=ground-f.h;f.vy=0;f.onGround=true}else f.onGround=false;
   f.x=clamp(f.x,35,W-35);if(f.comboT>0)f.comboT--;else f.combo=0;
  }
  // face and separation
